@@ -1,4 +1,4 @@
-FROM maven:3.10.0-eclipse-temurin-27-alpine as build
+FROM maven:3.10.2-eclipse-temurin-27-alpine as build
 WORKDIR /workspace/app
 
 COPY pom.xml .
