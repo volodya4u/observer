@@ -9,7 +9,7 @@ COPY . .
 RUN mvn clean package -Dmaven.test.skip=true
 
 
-FROM openjdk:21-buster
+FROM eclipse-temurin:21-jre
 VOLUME /tmp
 ARG DEPENDENCY=/workspace/app/target/dependency
 COPY --from=build /workspace/app/target/observer-1.3-SNAPSHOT.jar observer.jar

@@ -32,10 +32,29 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # Merge Dependabot's patch and minor updates once build-and-test has passed.
+  # The tests never start the packaged app, so build the Docker image and check
+  # that the app in it answers requests.
+  docker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t observer-app .
+
+      - name: Check that the app answers requests
+        run: |
+          docker run -d --name observer -p 8090:8090 -e GITHUB_TOKEN=unused observer-app
+          if ! curl -fsS -o /dev/null --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8090/api-docs; then
+            docker logs observer
+            exit 1
+          fi
+
+  # Merge Dependabot's patch and minor updates once both jobs above have passed.
   # Docker image updates and minor Spring Boot parent updates are left for review.
   dependabot-auto-merge:
-    needs: build-and-test
+    needs: [build-and-test, docker-image]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
